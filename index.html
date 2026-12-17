@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pemeriksaan ABT</title>
+  <meta name="description" content="Pemeriksaan tiang beton, KSO, dan tindak lanjut pekerjaan ABT Lisdes · PLN UP2K Jawa Tengah">
+  <meta name="theme-color" content="#eceeff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Periksa ABT">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <script src="config.js"></script>
+  <style>
+    :root { --indigo: #4f46e5; --ink: #12113a; --muted: #6b7280; --bg: #f5f6fc; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+    body { overflow: hidden; overscroll-behavior: none; }
+    /* Area aman poni / pulau dinamis / garis gestur: diberi warna latar aplikasi */
+    .wadah { position: fixed; inset: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      background: linear-gradient(180deg, #eceeff 0, var(--bg) 280px); }
+    #app { display: block; width: 100%; height: 100%; border: 0; background: transparent; opacity: 0; transition: opacity .25s; }
+    #app.siap { opacity: 1; }
+
+    .layar { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      padding: calc(24px + env(safe-area-inset-top)) 28px calc(24px + env(safe-area-inset-bottom)); text-align: center;
+      background: linear-gradient(170deg, #eceeff 0%, #f3efff 55%, #fbf7ff 100%); transition: opacity .3s; z-index: 5; }
+    .layar[hidden] { display: none; }
+    .layar.pudar { opacity: 0; pointer-events: none; }
+    .logo { width: 84px; height: 84px; border-radius: 24px; box-shadow: 0 16px 36px rgba(79, 70, 229, .35); }
+    .layar h1 { margin: 6px 0 0; font-size: 22px; letter-spacing: -.02em; }
+    .layar p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; max-width: 320px; }
+    .bilah { width: 160px; height: 5px; border-radius: 999px; background: #dfe1fb; overflow: hidden; margin-top: 6px; }
+    .bilah i { display: block; width: 40%; height: 100%; border-radius: 999px; background: var(--indigo); animation: geser 1.2s ease-in-out infinite; }
+    @keyframes geser { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+    .lambat { display: none; flex-direction: column; align-items: center; gap: 10px; margin-top: 8px; }
+    .lambat.tampil { display: flex; }
+    .btn { appearance: none; border: 0; border-radius: 14px; min-height: 48px; padding: 0 22px; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
+      background: var(--indigo); color: #fff; box-shadow: 0 10px 22px rgba(79, 70, 229, .3); }
+    .btn.lunak { background: #fff; color: var(--indigo); box-shadow: 0 2px 8px rgba(79, 70, 229, .12); border: 1px solid #e0e3ff; }
+    .tautan { color: var(--indigo); font-size: 13.5px; font-weight: 600; text-decoration: none; }
+    .ikon-besar { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #e5484d; box-shadow: 0 8px 20px rgba(30, 27, 75, .1); }
+
+    /* Ajakan pasang (hanya di browser, tidak saat sudah terpasang) */
+    .pasang { position: fixed; left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top)); z-index: 8; display: flex; align-items: center; gap: 12px;
+      padding: 10px 10px 10px 12px; background: #fff; border: 1px solid #e6e8ff; border-radius: 18px; box-shadow: 0 14px 34px rgba(30, 27, 75, .18);
+      transform: translateY(-140%); transition: transform .35s cubic-bezier(.2, .8, .2, 1); max-width: 520px; margin: 0 auto; }
+    .pasang.tampil { transform: none; }
+    .pasang img { width: 42px; height: 42px; border-radius: 12px; flex: none; }
+    .pasang .t { flex: 1; min-width: 0; }
+    .pasang .t b { display: block; font-size: 14.5px; }
+    .pasang .t span { display: block; font-size: 12.5px; color: var(--muted); }
+    .pasang .btn { min-height: 38px; padding: 0 14px; border-radius: 12px; font-size: 13.5px; box-shadow: none; }
+    .tutup { appearance: none; border: 0; background: #f3f4fb; color: var(--muted); width: 32px; height: 32px; border-radius: 50%; font-size: 18px; line-height: 1; cursor: pointer; flex: none; }
+
+    .lembar { position: fixed; inset: 0; z-index: 9; background: rgba(18, 17, 58, .45); display: flex; align-items: flex-end; justify-content: center; }
+    .lembar[hidden] { display: none; }
+    .lembar-isi { width: 100%; max-width: 520px; background: #fff; border-radius: 26px 26px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); }
+    .lembar-isi h2 { margin: 0 0 4px; font-size: 18px; }
+    .lembar-isi > p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+    .langkah { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; }
+    .langkah li { display: flex; align-items: center; gap: 12px; padding: 12px; background: #f7f8fc; border-radius: 14px; font-size: 14.5px; }
+    .langkah .n { width: 28px; height: 28px; border-radius: 9px; background: #eef0ff; color: var(--indigo); font-weight: 800; display: grid; place-items: center; flex: none; }
+    .langkah svg { width: 22px; height: 22px; flex: none; color: var(--indigo); }
+    .lembar-isi .btn { width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="wadah">
+    <iframe id="app" title="Pemeriksaan ABT"
+      allow="geolocation *; camera *; microphone *; clipboard-read *; clipboard-write *; fullscreen *; web-share *; screen-wake-lock *"
+      referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  </div>
+
+  <!-- Layar pembuka -->
+  <section class="layar" id="muat" aria-live="polite">
+    <img class="logo" src="icons/icon-192.png" alt="">
+    <h1>Pemeriksaan ABT</h1>
+    <p>PLN UP2K Jawa Tengah</p>
+    <div class="bilah" aria-hidden="true"><i></i></div>
+    <p id="muat-teks">Memuat aplikasi…</p>
+    <div class="lambat" id="lambat">
+      <p>Sinyal lemah, aplikasi masih dimuat. Tunggu sebentar atau coba muat ulang.</p>
+      <button class="btn lunak" type="button" id="btn-ulang">Muat ulang</button>
+    </div>
+  </section>
+
+  <!-- Tanpa sinyal saat membuka -->
+  <section class="layar" id="offline" hidden>
+    <div class="ikon-besar" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 4.2-2.5M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.7M16.8 11.4a10 10 0 0 1 2.2 1.5M8.5 16.4a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="m2 2 20 20"/></svg>
+    </div>
+    <h1>Butuh sinyal untuk membuka</h1>
+    <p>Aplikasi dimuat dari server Google, jadi pembukaan pertama perlu internet. Setelah terbuka, isian, foto, dan antrean kirim tetap tersimpan di HP walau sinyal hilang.</p>
+    <button class="btn" type="button" id="btn-coba">Coba lagi</button>
+    <p style="font-size:12.5px">Aplikasi terbuka sendiri begitu sinyal kembali.</p>
+  </section>
+
+  <!-- config.js belum diisi -->
+  <section class="layar" id="belum-atur" hidden>
+    <img class="logo" src="icons/icon-192.png" alt="">
+    <h1>Alamat aplikasi belum diisi</h1>
+    <p>Buka file <b>config.js</b> di repository GitHub, ganti <code>GANTI_DENGAN_ID_DEPLOYMENT</code> dengan Web App URL Apps Script (berakhiran <code>/exec</code>), lalu simpan.</p>
+  </section>
+
+  <!-- Ajakan pasang -->
+  <div class="pasang" id="pasang" role="dialog" aria-label="Pasang aplikasi">
+    <img src="icons/icon-192.png" alt="">
+    <div class="t"><b>Pasang di HP</b><span id="pasang-sub">Buka seperti aplikasi, layar penuh</span></div>
+    <button class="btn" type="button" id="btn-pasang">Pasang</button>
+    <button class="tutup" type="button" id="btn-nanti" aria-label="Nanti saja">×</button>
+  </div>
+
+  <!-- Petunjuk pasang di iPhone -->
+  <div class="lembar" id="lembar-ios" hidden>
+    <div class="lembar-isi" role="dialog" aria-labelledby="ios-judul">
+      <h2 id="ios-judul">Pasang di iPhone</h2>
+      <p id="ios-sub">Tiga langkah, sekali saja.</p>
+      <ol class="langkah">
+        <li><span class="n">1</span><span id="ios-l1">Ketuk tombol <b>Bagikan</b></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></li>
+        <li><span class="n">2</span><span>Gulir lalu pilih <b>Tambah ke Layar Utama</b></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></li>
+        <li><span class="n">3</span><span>Ketuk <b>Tambah</b>, lalu buka <b>Periksa ABT</b> dari layar utama</span></li>
+      </ol>
+      <button class="btn" type="button" id="btn-ios-ok">Mengerti</button>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    var URL_APP = (window.ABT_APP_URL || '').trim();
+    // Khusus uji di komputer sendiri (localhost): ?app=<alamat> menggantikan config.js. Tidak berlaku di GitHub Pages.
+    var uji = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('app');
+    if (uji) URL_APP = uji;
+    var $ = function (id) { return document.getElementById(id); };
+    var frame = $('app'), muat = $('muat'), offline = $('offline');
+    var ua = navigator.userAgent || '';
+    var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    var iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var iOSSafari = iOS && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+    var dimuat = false, tLambat = null, gagalSinyal = false, tCoba = null;
+    var URL_CEK = uji ? (new URL(URL_APP)).origin + '/cek-sinyal' : 'https://www.gstatic.com/generate_204';
+    function cekSinyal() {
+      return new Promise(function (ok) {
+        var selesai = false, t = setTimeout(function () { if (!selesai) { selesai = true; ok(false); } }, 9000);
+        fetch(URL_CEK + '?t=' + Date.now(), { mode: 'no-cors', cache: 'no-store' })
+          .then(function () { if (!selesai) { selesai = true; clearTimeout(t); ok(true); } })
+          .catch(function () { if (!selesai) { selesai = true; clearTimeout(t); ok(false); } });
+      });
+    }
+    function tampilOffline() {
+      gagalSinyal = true; clearTimeout(tLambat);
+      frame.removeAttribute('src'); frame.classList.remove('siap');
+      muat.hidden = true; offline.hidden = false;
+      // Coba sendiri tiap 10 detik; begitu ada sinyal, aplikasi dibuka
+      clearInterval(tCoba);
+      tCoba = setInterval(function () { cekSinyal().then(function (ada) { if (ada) { clearInterval(tCoba); bukaAplikasi(); } }); }, 10000);
+    }
+    var simpan = {
+      get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+      set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    };
+
+    function sembunyikan(el) { el.classList.add('pudar'); setTimeout(function () { el.hidden = true; el.classList.remove('pudar'); }, 320); }
+
+    function bukaAplikasi() {
+      if (!uji && (!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec/.test(URL_APP) || /GANTI_DENGAN/.test(URL_APP))) {
+        muat.hidden = true; $('belum-atur').hidden = false; return;
+      }
+      if (navigator.onLine === false) { tampilOffline(); return; }
+      clearInterval(tCoba);
+      offline.hidden = true; muat.hidden = false; $('lambat').classList.remove('tampil');
+      dimuat = false; gagalSinyal = false;
+      // Cek sinyal sungguhan (navigator.onLine sering tetap "online" walau internet putus): permintaan kecil ke Google.
+      cekSinyal().then(function (ada) { if (!ada) tampilOffline(); });
+      clearTimeout(tLambat);
+      tLambat = setTimeout(function () { if (!dimuat) $('lambat').classList.add('tampil'); }, 15000);
+      frame.classList.remove('siap');
+      frame.src = URL_APP + (URL_APP.indexOf('?') < 0 ? '?' : '&') + 'pwa=1';
+    }
+
+    frame.addEventListener('load', function () {
+      if (!frame.getAttribute('src') || gagalSinyal) return;
+      dimuat = true; clearTimeout(tLambat);
+      frame.classList.add('siap');
+      setTimeout(function () { sembunyikan(muat); }, 350);
+      tawarkanPasang();
+    });
+
+    $('btn-ulang').addEventListener('click', bukaAplikasi);
+    $('btn-coba').addEventListener('click', bukaAplikasi);
+    window.addEventListener('online', function () { if (!dimuat) bukaAplikasi(); });
+
+    // ---------- Ajakan pasang ----------
+    var promptPasang = null, bannerPasang = $('pasang');
+    function bolehTawar() {
+      if (standalone) return false;
+      var t = +simpan.get('abt_pwa_nanti') || 0;
+      return Date.now() - t > 3 * 24 * 3600 * 1000;   // ditawarkan lagi setelah 3 hari
+    }
+    function tawarkanPasang() {
+      if (!bolehTawar()) return;
+      if (promptPasang) { $('pasang-sub').textContent = 'Buka seperti aplikasi, layar penuh'; setTimeout(function () { bannerPasang.classList.add('tampil'); }, 1500); }
+      else if (iOS) { $('pasang-sub').textContent = 'Tambahkan ke layar utama iPhone'; setTimeout(function () { bannerPasang.classList.add('tampil'); }, 1500); }
+    }
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); promptPasang = e; if (dimuat) tawarkanPasang(); });
+    window.addEventListener('appinstalled', function () { bannerPasang.classList.remove('tampil'); promptPasang = null; });
+    $('btn-pasang').addEventListener('click', function () {
+      if (promptPasang) {
+        promptPasang.prompt();
+        promptPasang.userChoice.then(function (c) { if (c.outcome !== 'accepted') simpan.set('abt_pwa_nanti', String(Date.now())); promptPasang = null; bannerPasang.classList.remove('tampil'); });
+      } else if (iOS) {
+        if (!iOSSafari) {
+          $('ios-sub').textContent = 'Paling mudah lewat Safari. Di Chrome iPhone juga bisa:';
+          $('ios-l1').innerHTML = 'Ketuk tombol <b>Bagikan</b> di bilah alamat (kanan atas)';
+        }
+        $('lembar-ios').hidden = false;
+      }
+    });
+    $('btn-nanti').addEventListener('click', function () { simpan.set('abt_pwa_nanti', String(Date.now())); bannerPasang.classList.remove('tampil'); });
+    $('btn-ios-ok').addEventListener('click', function () { $('lembar-ios').hidden = true; bannerPasang.classList.remove('tampil'); simpan.set('abt_pwa_nanti', String(Date.now())); });
+    $('lembar-ios').addEventListener('click', function (e) { if (e.target === this) this.hidden = true; });
+
+    // ---------- Service worker ----------
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    }
+
+    bukaAplikasi();
+  })();
+  </script>
+</body>
+</html>

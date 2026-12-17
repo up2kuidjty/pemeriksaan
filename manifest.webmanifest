@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Pemeriksaan ABT · PLN UP2K Jawa Tengah",
+  "short_name": "Periksa ABT",
+  "description": "Pemeriksaan tiang beton, KSO, dan tindak lanjut pekerjaan ABT Lisdes.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "./?sumber=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#f5f6fc",
+  "theme_color": "#eceeff",
+  "categories": ["productivity", "business", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
